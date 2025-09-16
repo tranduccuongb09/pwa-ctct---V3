@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảng xếp hạng</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  body{margin:0;background:#f5f6f8;color:#111;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+  .topbar{display:flex;gap:12px;align-items:center;background:#a00000;color:#fff;padding:14px 16px}
+  .topbar a{color:#fff;text-decoration:none}
+  .container{max-width:980px;margin:16px auto;padding:0 12px}
+  .card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:18px;margin:12px auto}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="index.html">← Trang chủ</a><strong>BẢNG XẾP HẠNG THEO ĐƠN VỊ</strong>
+  </div>
+  <main class="container">
+    <section class="card" id="box">Đang tải…</section>
+  </main>
+<script>
+  const API='https://script.google.com/macros/s/AKfycbytKSoSB7vikyfACkLLE4qPVNq6lWgBwWeIl_3XeZyFQ4quH26LLgWY--fJ6NCgRY8Rqw/exec';
+  (async()=>{
+    const box=document.getElementById('box');
+    try{
+      const res=await fetch(`${API}?action=leaderboard`,{cache:'no-store'}); const data=await res.json();
+      const rows=Array.isArray(data.rows)?data.rows:[];
+      if(!rows.length){ box.textContent='Chưa có dữ liệu.'; return; }
+      box.innerHTML = `<table>
+        <thead><tr><th>Đơn vị</th><th>SL làm</th><th>Điểm TB</th><th>Điểm cao nhất</th></tr></thead>
+        <tbody>${rows.map(r=>`<tr><td>${r.unit||''}</td><td>${r.count||0}</td><td>${r.avg||''}</td><td>${r.max||''}</td></tr>`).join('')}</tbody>
+      </table>`;
+    }catch{ box.textContent='Không truy vấn được. Cần triển khai action "leaderboard" ở Apps Script.'; }
+  })();
+</script>
+</body>
+</html>
