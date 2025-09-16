@@ -1,41 +1,181 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bảng xếp hạng</title>
-<link rel="manifest" href="manifest.webmanifest">
-<style>
-  body{margin:0;background:#f5f6f8;color:#111;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
-  .topbar{display:flex;gap:12px;align-items:center;background:#a00000;color:#fff;padding:14px 16px}
-  .topbar a{color:#fff;text-decoration:none}
-  .container{max-width:980px;margin:16px auto;padding:0 12px}
-  .card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:18px;margin:12px auto}
-  table{width:100%;border-collapse:collapse}
-  th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bảng xếp hạng theo đơn vị – CTĐ, CTCT</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root{
+      --brand:#A41919; --brand-600:#8B1616;
+      --bg:#f5f6f8; --card:#fff; --text:#111827; --muted:#6b7280; --border:#e5e7eb;
+      --gold:#f59e0b; --silver:#94a3b8; --bronze:#b45309; --row:#fff7ed;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+
+    .topbar{display:flex;gap:12px;align-items:center;background:var(--brand);color:#fff;padding:14px 16px}
+    .topbar a{color:#fff;text-decoration:none}
+    .topbar h2{margin:0;font-size:18px;font-weight:800}
+
+    .container{max-width:1120px;margin:16px auto;padding:0 12px}
+
+    .card{
+      background:var(--card);border:1px solid var(--border);border-radius:16px;
+      box-shadow:0 2px 10px rgba(0,0,0,.06); padding:16px;
+    }
+
+    /* Podium */
+    .podium{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+    .pod{
+      background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px;text-align:center;
+      display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;
+    }
+    .pod .place{font-size:22px;font-weight:900}
+    .pod .unit{font-weight:800}
+    .pod .score{font-size:14px;color:var(--muted)}
+    .g{color:var(--gold)} .s{color:var(--silver)} .b{color:var(--bronze)}
+    @media (max-width:680px){ .podium{grid-template-columns:1fr} }
+
+    /* Table */
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    thead th{
+      text-align:left;padding:12px;border-bottom:1px solid var(--border);font-weight:800
+    }
+    tbody td{padding:12px;border-bottom:1px solid var(--border);vertical-align:middle}
+    tbody tr.highlight{background:var(--row)}
+    .rank-badge{
+      display:inline-flex;align-items:center;gap:6px;font-weight:900;
+      padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:#fff;
+    }
+    .rank-1{border-color:var(--gold); color:var(--gold)}
+    .rank-2{border-color:var(--silver); color:var(--silver)}
+    .rank-3{border-color:var(--bronze); color:var(--bronze)}
+
+    /* Progress (Điểm TB) */
+    .prog{height:10px;background:#f3f4f6;border-radius:999px;overflow:hidden}
+    .prog > span{display:block;height:100%;background:var(--brand);}
+
+    .muted{color:var(--muted)}
+    .empty{padding:16px;text-align:center;color:var(--muted)}
+  </style>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+    }
+  </script>
 </head>
 <body>
   <div class="topbar">
-    <a href="index.html">← Trang chủ</a><strong>BẢNG XẾP HẠNG THEO ĐƠN VỊ</strong>
+    <a href="index.html">← Trang chủ</a>
+    <h2>BẢNG XẾP HẠNG THEO ĐƠN VỊ</h2>
   </div>
+
   <main class="container">
-    <section class="card" id="box">Đang tải…</section>
+    <section class="card">
+      <!-- TOP 3 -->
+      <div id="podium" class="podium" hidden></div>
+
+      <!-- BẢNG -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:120px">Xếp hạng</th>
+              <th>Đơn vị</th>
+              <th style="width:110px">SL làm</th>
+              <th style="width:320px">Điểm TB (thang 10)</th>
+              <th style="width:130px">Điểm cao nhất</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="5" class="empty">Đang tải xếp hạng…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
-<script>
-  const API='https://script.google.com/macros/s/AKfycbytKSoSB7vikyfACkLLE4qPVNq6lWgBwWeIl_3XeZyFQ4quH26LLgWY--fJ6NCgRY8Rqw/exec';
-  (async()=>{
-    const box=document.getElementById('box');
-    try{
-      const res=await fetch(`${API}?action=leaderboard`,{cache:'no-store'}); const data=await res.json();
-      const rows=Array.isArray(data.rows)?data.rows:[];
-      if(!rows.length){ box.textContent='Chưa có dữ liệu.'; return; }
-      box.innerHTML = `<table>
-        <thead><tr><th>Đơn vị</th><th>SL làm</th><th>Điểm TB</th><th>Điểm cao nhất</th></tr></thead>
-        <tbody>${rows.map(r=>`<tr><td>${r.unit||''}</td><td>${r.count||0}</td><td>${r.avg||''}</td><td>${r.max||''}</td></tr>`).join('')}</tbody>
-      </table>`;
-    }catch{ box.textContent='Không truy vấn được. Cần triển khai action "leaderboard" ở Apps Script.'; }
-  })();
-</script>
+
+  <script>
+    // THAY URL /exec nếu anh vừa deploy lại Apps Script
+    const API = 'https://script.google.com/macros/s/AKfycbytKSoSB7vikyfACkLLE4qPVNq6lWgBwWeIl_3XeZyFQ4quH26LLgWY--fJ6NCgRY8Rqw/exec';
+
+    // Tie-break: avg ↓, then max ↓, then count ↓
+    function sortRank(a,b){
+      if (Number(b.avg) !== Number(a.avg)) return Number(b.avg) - Number(a.avg);
+      if (Number(b.max) !== Number(a.max)) return Number(b.max) - Number(a.max);
+      return Number(b.count) - Number(a.count);
+    }
+
+    function rankBadge(idx){
+      const n = idx + 1;
+      if (n===1) return `<span class="rank-badge rank-1">🥇 TOP 1</span>`;
+      if (n===2) return `<span class="rank-badge rank-2">🥈 TOP 2</span>`;
+      if (n===3) return `<span class="rank-badge rank-3">🥉 TOP 3</span>`;
+      return `<span class="rank-badge">#${n}</span>`;
+    }
+
+    function renderPodium(rows){
+      const pod = document.getElementById('podium');
+      if (!rows.length){ pod.hidden = true; return; }
+      const top = rows.slice(0,3);
+      const items = top.map((r,i) => {
+        const cls = i===0?'g':i===1?'s':'b';
+        const medal = i===0?'🥇':i===1?'🥈':'🥉';
+        return `
+          <div class="pod">
+            <div class="place ${cls}">${medal} TOP ${i+1}</div>
+            <div class="unit">${r.unit}</div>
+            <div class="score">Điểm TB: <b>${r.avg}</b> • Cao nhất: <b>${r.max}</b> • SL: ${r.count}</div>
+          </div>
+        `;
+      }).join('');
+      pod.innerHTML = items;
+      pod.hidden = false;
+    }
+
+    function renderTable(rows){
+      const tb = document.getElementById('tbody');
+      if (!rows.length){
+        tb.innerHTML = `<tr><td colspan="5" class="empty">Chưa có dữ liệu xếp hạng.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = rows.map((r,idx) => {
+        const pct = Math.max(0, Math.min(100, (Number(r.avg) / 10) * 100));
+        const hi = idx<3 ? 'class="highlight"' : '';
+        return `
+          <tr ${hi}>
+            <td>${rankBadge(idx)}</td>
+            <td><b>${r.unit}</b></td>
+            <td>${r.count}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="prog" style="flex:1"><span style="width:${pct}%"></span></div>
+                <div><b>${Number(r.avg).toFixed(2)}</b></div>
+              </div>
+            </td>
+            <td>${r.max}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadBoard(){
+      const tb = document.getElementById('tbody');
+      try{
+        const url = `${API}?action=leaderboard`;
+        const res = await fetch(url, { cache:'no-store' });
+        const data = await res.json();
+        let rows = Array.isArray(data.rows) ? data.rows : [];
+        rows = rows.sort(sortRank);
+        renderPodium(rows);
+        renderTable(rows);
+      }catch(e){
+        tb.innerHTML = `<tr><td colspan="5" class="empty">Không tải được dữ liệu xếp hạng. Kiểm tra URL Apps Script.</td></tr>`;
+      }
+    }
+    loadBoard();
+  </script>
 </body>
 </html>
