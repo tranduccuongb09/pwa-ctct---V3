@@ -1,4 +1,4 @@
-/***************** CTĐ, CTCT – APP.JS (Mức 3) *****************/
+/***************** CTĐ, CTCT – APP.JS (V 3) *****************/
 
 const SHEET_API = 'https://script.google.com/macros/s/AKfycbytKSoSB7vikyfACkLLE4qPVNq6lWgBwWeIl_3XeZyFQ4quH26LLgWY--fJ6NCgRY8Rqw/exec';
 const BANKS_FOLDER_ID = '1_-YhEHfYfF957yC6o-xyiPk06XRheKb6';
@@ -235,3 +235,4 @@ window.addEventListener('DOMContentLoaded', ()=>{
     }
   }
 });
+
